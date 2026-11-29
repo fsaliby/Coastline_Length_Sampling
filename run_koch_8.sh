@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the directory containing the Python scripts and the KML file.
+# Run from the directory containing the Python scripts and the input file.
 # Usage: bash run_koch_8.sh [all|measure|fit|figures]
 
 # ---------------------------------------------------------------- Configuration
