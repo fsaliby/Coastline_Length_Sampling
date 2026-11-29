@@ -7,9 +7,6 @@ __pycache__/
 # Run outputs
 results/
 *_results/
-calibration/results/
-calibration/koch.txt
-calibration/sine.txt
 
 # OS / editor
 .DS_Store
