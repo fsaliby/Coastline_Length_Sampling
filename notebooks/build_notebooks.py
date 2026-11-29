@@ -168,7 +168,7 @@ SOURCE = "buzios"          # "buzios", "britain" <<or||ou>> "upload"
 UPLOAD_FORMAT = "kml"      # <<only for||só para>> "upload": "kml", "latlon" <<or||ou>> "lonlat"
 
 DATASETS = {"buzios": ("Buzios_Peninsula.kml", "kml"),
-            "britain": ("britain_west_gshhg.txt", "latlon")}
+            "britain": ("Britain_West.txt", "latlon")}
 
 
 def load_text(source, fmt):

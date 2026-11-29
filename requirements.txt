@@ -4,5 +4,5 @@ scipy
 numba
 # optional: --n-jobs other than 1
 joblib
-# optional: calibration/plot_local_dimension.py
+# optional: figures (fig_*.py)
 matplotlib

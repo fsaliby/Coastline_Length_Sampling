@@ -8,6 +8,7 @@ law to length versus resolution.
 |---|---|---|---|
 | 1. Sampling | `coastline_run.py` | digitised coastline (lat, lon) | `P(L \| resolution)` for every resolution of a sweep |
 | 2. Fit | `coastline_mc_fit.py` | stage-1 archive | distribution of the fitted power-law parameters |
+| 3. Figures | `fig_*.py` | stage-1 and stage-2 archives | the figures of [Results on the example datasets](#results-on-the-example-datasets) |
 
 Stage 1 measures the same curve many times with a randomised estimator and stores the
 distribution of the lengths obtained at each resolution. Stage 2 builds
@@ -33,8 +34,9 @@ not a measurement-error model. Before interpreting a fitted `D`, read
   round-off.
 - Every archive records its full configuration, map diagnostics and software
   versions.
-- Three example datasets with ready-to-run scripts: a Koch curve of known dimension,
-  the Búzios peninsula (Brazil) and the west coast of Britain (GSHHG).
+- Three example datasets, each with one ready-to-run script that makes the
+  measurements, the fits and the figures: a Koch curve of known dimension, the Búzios
+  peninsula (Brazil) and the west coast of Britain (GSHHG).
 
 ## Contents
 
@@ -42,6 +44,7 @@ not a measurement-error model. Before interpreting a fitted `D`, read
 - [Installation](#installation)
 - [Example datasets](#example-datasets)
 - [Quick start](#quick-start)
+- [The example scripts](#the-example-scripts)
 - [Input data](#input-data)
 - [Curve model](#curve-model)
 - [Estimators](#estimators)
@@ -50,6 +53,7 @@ not a measurement-error model. Before interpreting a fitted `D`, read
 - [Restrictions and constraints](#restrictions-and-constraints)
 - [Stage 1 outputs](#stage-1-outputs)
 - [Stage 2 reference: `coastline_mc_fit.py`](#stage-2-reference-coastline_mc_fitpy)
+- [Stage 3 reference: figure scripts](#stage-3-reference-figure-scripts)
 - [Reproducibility and verification](#reproducibility-and-verification)
 - [Performance and memory](#performance-and-memory)
 - [Known limitations](#known-limitations)
@@ -65,21 +69,23 @@ coastline_kernels.py         compiled (Numba) kernels of the estimators
 coastline_run.py             stage 1: sweep driver, statistics, archive
 coastline_mc_fit.py          stage 2: Monte-Carlo power-law fit
 
-Buzios_Peninsula.kml                   example: Búzios peninsula, Brazil (KML)
-koch_8_theta60.txt                     example: Koch curve, level 8 (synthetic, D known)
-britain_west_gshhg.txt                 example: west coast of Britain (GSHHG 2.3.7)
-run_Buzios_Peninsula_RP_kml.sh         random points + fit, Búzios
-run_Buzios_Peninsula_YS_kml_fit.sh     yardstick + fit, Búzios
-run_koch_8_RP.sh                       random points + fit, Koch
-run_koch_8_YS_fit.sh                   yardstick + fit, Koch
-run_Britain_West_RP.sh                 random points + fit, Britain
-run_Britain_West_YS_fit.sh             yardstick + fit, Britain
+fig_length_scale.py          figure: L versus resolution, one archive (also shared helpers)
+fig_length_scale_compare.py  figure: L versus resolution and local D, both methods
+fig_fit_compare.py           figure: power-law fits of both methods in the fit window
+fig_D_distribution.py        figure: distribution of the fitted D, both methods
+fig_D_correlation.py         figure: effect of the correlation between resolutions on D
+fig_length_pdfs.py           figure: P(L) at a few resolutions, both methods
+fig_A_D_joint.py             figure: joint distribution of amplitude A and D
 
-calibration/make_test_curves.py        Koch curve (D = 1.262) and smooth sinusoid (D = 1)
-calibration/run_calibration.sh         runs the Búzios settings on all three curves
-calibration/plot_local_dimension.py    draws docs/local_dimension.png
-docs/plot_datasets.py                  draws docs/local_dimension_datasets.png
-docs/*.png                             figures used in this README
+Buzios_Peninsula.kml         example: Búzios peninsula, Brazil (KML)
+koch_8.txt                   example: Koch curve, level 8 (synthetic, D known)
+Britain_West.txt             example: west coast of Britain (GSHHG 2.3.7)
+run_Buzios_Peninsula.sh      measurements + fits + figures, Búzios
+run_koch_8.sh                measurements + fits + figures, Koch
+run_Britain_West.sh          measurements + fits + figures, Britain
+
+notebooks/                   teaching notebooks (English and Portuguese)
+docs/*.png                   figures used in this README (Búzios)
 ```
 
 ## Installation
@@ -90,23 +96,27 @@ docs/*.png                             figures used in this README
 | NumPy, SciPy | everything |
 | Numba | `--engine numba` only |
 | joblib | `--n-jobs` other than 1 only |
-| Matplotlib | the calibration figure only |
+| Matplotlib | the figures (stage 3) only |
 
 ```bash
 pip install -r requirements.txt     # or just: pip install numpy scipy
 ```
 
-There is nothing to build. Run the scripts from the repository root (all six modules
-must be in the same directory or on `PYTHONPATH`). The Numba kernels are compiled on
-first use and cached.
+There is nothing to build. Run the scripts from the repository root (all the modules
+and figure scripts must be in the same directory or on `PYTHONPATH`). The Numba
+kernels are compiled on first use and cached.
 
 ## Example datasets
 
-| Dataset | File | Vertices | Length | Spacing | Fit windows |
-|---|---|---|---|---|---|
-| Koch curve, level 8 | `koch_8_theta60.txt` | 65 537 | 199.77 km | 3.05 m (uniform) | RP `n_p` 100–1000; YS 0.063–0.439 km |
-| Búzios peninsula, Brazil | `Buzios_Peninsula.kml` | 489 | 38.2 km | 61 m (median) | RP `n_p` 10–50; YS 0.585–2.34 km |
-| Britain, west coast | `britain_west_gshhg.txt` | 26 706 | 5470 km | 142 m (median) | RP `n_p` 20–200; YS 13.7–74.8 km |
+| Dataset | File | Vertices | Length | Spacing | Fit window (`n_p`) | Production rulers (YS) |
+|---|---|---|---|---|---|---|
+| Koch curve, level 8 | `koch_8.txt` | 65 537 | 199.77 km | 3.05 m (uniform) | 100–1050 | 0.063–0.439 km |
+| Búzios peninsula, Brazil | `Buzios_Peninsula.kml` | 489 | 38.2 km | 61 m (median) | 10–50 | 0.584–2.37 km |
+| Britain, west coast | `Britain_West.txt` | 26 706 | 5470 km | 142 m (median) | 20–200 | 13.71–74.756 km |
+
+The fit window is the same range of `n_p` for both estimators (for the yardstick, the
+mean `n_p` of each ruler); the production rulers were chosen so that their mean
+`n_p` spans it.
 
 - **Koch curve** (synthetic validation): eight generations of the 60° Koch
   construction on a 20 km base at the equator, so `L = 20 (4/3)^8` km and
@@ -120,28 +130,35 @@ first use and cached.
   high-resolution shoreline database, *J. Geophys. Res.*, 101(B4), 8741–8743,
   [doi:10.1029/96JB00104](https://doi.org/10.1029/96JB00104).
 
-Each dataset has two scripts, one per estimator; each runs stage 1 and then stage 2.
-The fit windows were chosen on the plateau of the local dimension of each curve (see
+Each dataset has one script that runs all three stages for both estimators (see
+[The example scripts](#the-example-scripts)). The fit windows were chosen on the
+plateau of the local dimension of each curve (see
 [Results on the example datasets](#results-on-the-example-datasets)).
 
 ## Quick start
 
 ```bash
-bash run_koch_8_RP.sh                     # Koch: random points + fit
-bash run_koch_8_YS_fit.sh                 # Koch: yardstick + fit
-bash run_Buzios_Peninsula_RP_kml.sh       # Búzios
-bash run_Buzios_Peninsula_YS_kml_fit.sh
-bash run_Britain_West_RP.sh               # Britain
-bash run_Britain_West_YS_fit.sh
-python docs/plot_datasets.py              # plateau figure of the three RP runs
+bash run_Buzios_Peninsula.sh              # Búzios: measurements, fits and figures
+bash run_koch_8.sh                        # Koch curve
+bash run_Britain_West.sh                  # west coast of Britain
 ```
 
-Results are written to `koch_8_results/`, `Buzios_Peninsula_kml_results/` and
-`Britain_West_results/`. Each RP script stores 996 resolutions × 100 000 realisations
-and needs about 4–5 GB of RAM; see [Performance and memory](#performance-and-memory)
-for a lighter variant. Each YS script runs 10⁶ surveys per ruler; on the Koch curve
-(about 1000 stations per survey at the smallest ruler) this takes of the order of 10
-minutes on 12 threads.
+Each script can also run one part at a time, for example to redraw the figures
+without measuring again:
+
+```bash
+bash run_Buzios_Peninsula.sh measure      # stage 1 only
+bash run_Buzios_Peninsula.sh fit          # stage 2 only (needs the measurements)
+bash run_Buzios_Peninsula.sh figures      # stage 3 only (needs measurements and fits)
+```
+
+Results are written to `Buzios_Peninsula_results/`, `koch_8_results/` and
+`Britain_West_results/`, and the figures to the `figures/` sub-directory of each. The
+exploratory random-points run (about 1000 resolutions × 100 000 realisations) needs
+about 4–5 GB of RAM; see [Performance and memory](#performance-and-memory). The
+production runs use 10⁶ realisations per resolution; on the Koch curve (about 1000
+stations per yardstick survey at the smallest ruler) the yardstick takes of the order
+of 10 minutes on 12 threads.
 
 Smaller runs, one stage at a time:
 
@@ -208,6 +225,33 @@ archive = run_campaign(cfg)                       # also writes the files
 fit = run_mc("results/buzios_rp/buzios_rp_pdfs.npz", curves="realisation",
              np_min=10, np_max=50)
 ```
+
+## The example scripts
+
+`run_Buzios_Peninsula.sh`, `run_koch_8.sh` and `run_Britain_West.sh` are the same
+script with different settings, all gathered in the *Configuration* block at the top
+(dataset name, number of realisations, fit window `NP_MIN`–`NP_MAX`, pivot, seed).
+Run them from the repository root. Each has three parts, which `all` (the default)
+runs in order:
+
+| Part | What it runs | Output (`<NAME>_results/`) |
+|---|---|---|
+| `measure` | four stage-1 runs, below | `<NAME>_<RP\|YS>_<exploratory\|production>/` |
+| `fit` | stage 2 on both production runs, with `--curves realisation` and with `--curves samples` (`--fit nonlinear --weights none`, in the fit window) | `<NAME>_<RP\|YS>_<realisation\|samples>_mc_fit.npz` |
+| `figures` | the five figures of [Results on the example datasets](#results-on-the-example-datasets) | `figures/*.pdf` |
+
+The four measurements:
+
+| Run | Estimator | Resolutions | Realisations | Used for |
+|---|---|---|---|---|
+| exploratory | random points | every `n_p` from 5 to about 1000 | 10⁵ | the full length–resolution curve and the local dimension, which motivate the fit window |
+| exploratory | yardstick | 80 rulers over the same range of `n_p` | 10⁴ | the same, for the yardstick |
+| production | random points | `n_p` in the fit window, logarithmic spacing | 10⁶ | the fits |
+| production | yardstick | 20 rulers whose mean `n_p` spans the fit window | 10⁶ | the fits |
+
+Random points use the nested sweep with `--save-samples`, and the yardstick uses
+common seeds (`--ys-seeds common`), so that both production runs can be fitted with
+`--curves realisation` as well as `--curves samples`.
 
 ## Input data
 
@@ -350,85 +394,131 @@ ruler. Each `P(L | d)` is the same either way.
 ## Interpreting the fitted dimension
 
 A power law fitted over a finite window of resolutions returns a number whether or
-not the curve is self-similar in that window. Two checks are therefore part of any
-analysis: **calibration** on curves of known dimension, and a **plateau test** of
-the local dimension across scales.
-
-### Calibration
-
-`calibration/run_calibration.sh` builds two test curves matched to the Búzios example
-in size (about 7 km between the end points and 38–39 km along the curve, at the same
-latitude, sampled every ~10 m) and runs them through both stages with the Búzios
-settings: random points over `n_p = 10..50`, yardstick over rulers 0.585–2.34 km.
-
-Median `D` and 16–84 % range of the fits to individual realisations (10 000 RP and
-20 000 YS realisations):
-
-| Curve | True `D` | Random points, `n_p` 10–50 | Yardstick, 0.585–2.34 km |
-|---|---|---|---|
-| Koch curve | 1.262 | 1.232 [1.186, 1.288] | 1.253 [1.214, 1.286] |
-| Smooth sinusoid | 1.000 | 1.468 [1.281, 1.744] | 1.254 [1.183, 1.291] |
-| Búzios Peninsula | – | 1.230 [1.173, 1.302] | 1.229 [1.209, 1.250] |
-
-On the Koch curve both estimators come close to the true value (random points is
-biased low by about 0.03). On a *smooth* curve whose wiggles are about the size of
-the fit window, both return `D > 1`, and the yardstick result cannot be told apart
-from the Koch curve's. A fitted `D > 1` in one window is therefore not, by itself,
-evidence of fractal structure.
+not the curve is self-similar in that window: a smooth curve whose wiggles are about
+the size of the window also gives `D > 1`. A fitted `D > 1` in one window is therefore
+not, by itself, evidence of fractal structure. Two checks are part of the analysis of
+the example datasets: the **Koch curve**, whose dimension is known exactly, validates
+the estimators; and a **plateau test** of the local dimension across scales supports
+the choice of each fit window.
 
 ### Plateau test
 
 The stage-1 archive stores the local dimension at every resolution
 (`richardson_dimension` against `effective_ruler_km`). A self-similar curve keeps it
 constant over a range of scales; a smooth curve tends to 1 below its feature size.
+The lower panel of figure 1 in
+[Results on the example datasets](#results-on-the-example-datasets) shows it for
+random points over the whole exploratory sweep, with the fit window shaded.
 
-![Local dimension versus scale for Búzios, a Koch curve and a smooth sinusoid](docs/local_dimension.png)
-
-The Koch curve stays within 0.03 of 1.26 from 0.02 to 0.7 km; the sinusoid falls to 1 below about
-0.3 km. Búzios has a short plateau at about 1.22–1.26 over 0.6–2.2 km, which is the
-fit window, and falls towards 1 at smaller scales. That fall is forced by the data:
-below a few hundred metres the measurement sees the straight segments of a polyline
-with 61 m median spacing. The fitted value is best reported as an effective exponent
-over the scales of the window (here 0.6 decades), together with the plateau plot;
-only finer digitisation can extend the range.
+Búzios has a short plateau over the fit window (rulers of about 0.6–2.4 km) and falls
+towards 1 at smaller scales. That fall is forced by the data: below a few hundred
+metres the measurement sees the straight segments of a polyline with 61 m median
+spacing. The fitted value is best reported as an effective exponent over the scales
+of the window (here about 0.6 decades), together with the plateau plot; only finer
+digitisation can extend the range.
 
 The random-points local dimension is smooth enough to read directly. The yardstick
-one, from 20 rulers, oscillates and is better judged from the fit.
+one oscillates from ruler to ruler and is better judged from the fit.
 
 ### Results on the example datasets
 
-Settings of the six example scripts, with fewer realisations (10 000 RP with
-logarithmic spacing, 20 000 YS); median `D` and 16–84 % range of the fits to
-individual realisations (`--curves realisation`, `--fit nonlinear`):
+Production runs of the three example scripts (10⁶ realisations per resolution, see
+[The example scripts](#the-example-scripts)); median `D` and 16–84 % range of the
+fits to individual realisations (`--curves realisation`, `--fit nonlinear`), and the
+ratio of the 16–84 % widths of `D` with `--curves realisation` and with
+`--curves samples` (printed by `fig_D_correlation.py`):
 
-| Dataset | Random points | Yardstick |
-|---|---|---|
-| Koch curve, level 8 (exact 1.2619) | 1.2600 [1.2484, 1.2720] | 1.2630 [1.2613, 1.2646] |
-| Búzios peninsula | 1.230 [1.173, 1.302] | 1.229 [1.209, 1.250] |
-| Britain, west coast | 1.353 [1.296, 1.420] | 1.332 [1.320, 1.345] |
+| Dataset | Random points | Yardstick | Width ratio, RP | Width ratio, YS |
+|---|---|---|---|---|
+| Koch curve, level 8 (exact 1.2619) | 1.2598 [1.2489, 1.2713] | 1.2630 [1.2612, 1.2646] | 2.18 | 1.03 |
+| Búzios peninsula | 1.230 [1.173, 1.305] | 1.230 [1.209, 1.250] | 2.09 | 1.19 |
+| Britain, west coast | 1.353 [1.297, 1.419] | 1.332 [1.320, 1.345] | 2.28 | 1.09 |
 
-![Local dimension versus scale for the Koch curve, Búzios and the west coast of Britain](docs/local_dimension_datasets.png)
+On every dataset the two estimators give similar medians, but random points have a
+much wider distribution (3 to 7 times the yardstick's 16–84 % width), and the
+correlation between the resolutions of one realisation roughly doubles it; for the
+yardstick the correlation widens the distribution by 20 % at most.
 
-- **Koch curve.** Both estimators recover the exact dimension to within 0.002. The
-  random-points local dimension is flat (1.260–1.261) across the fit window. The
-  yardstick on an exactly self-similar curve is a staircase: the station count stays
-  at 1024, 512, 256, … over ranges of rulers, so its fitted `D` depends on where the
-  window falls within the factor-3 cycle. Windows of the same width shifted by a
-  quarter, a half and three quarters of a cycle gave 1.259–1.269, and a window of
-  ratio 9 gave 1.284. The yardstick validation is therefore good to about ±0.01–0.02;
-  natural coastlines are not exactly self-similar and do not show this staircase.
-- **Búzios.** A short plateau (0.6–2.2 km, about 0.6 decades), bounded below by the
-  digitisation; see [Plateau test](#plateau-test).
+- **Koch curve.** Both estimators recover the exact dimension to within 0.003. The
+  random-points local dimension is flat across the fit window.
+  The yardstick on an exactly self-similar curve is a staircase: the station count
+  stays at 1024, 512, 256, … over ranges of rulers, so its fitted `D` depends on where
+  the window falls within the factor-3 cycle. In earlier tests, windows of the same
+  width shifted by a quarter, a half and three quarters of a cycle gave 1.259–1.269,
+  and a window of ratio 9 gave 1.284: the yardstick validation is good to about
+  ±0.01–0.02. Natural coastlines are not exactly self-similar and do not show this
+  staircase.
+- **Búzios.** A short plateau (about 0.6 decades), bounded below by the
+  digitisation; see [Plateau test](#plateau-test) and the figures below.
 - **West coast of Britain.** The random-points local dimension has a plateau at
-  1.34–1.37 between about 14 and 66 km and falls on both sides (1.21 at 3.6 km, 1.23
-  at 130 km); the fit window, 12.6–71.6 km in effective ruler, lies on it. The two
-  estimators differ by 0.02, which is best reported as a systematic uncertainty of
-  the method. The classical value for this coast, D ≈ 1.25 (Mandelbrot 1967, *Science*
-  156, 636–638, from Richardson's data), was obtained from other maps and over another
-  range of scales.
+  about 1.34–1.37 between about 14 and 66 km in effective ruler, and falls on both
+  sides; the fit window lies on it. The two estimators differ by 0.02, which is best
+  reported as a systematic uncertainty of the method. The classical value for this
+  coast, D ≈ 1.25 (Mandelbrot 1967, *Science* 156, 636–638, from Richardson's data),
+  was obtained from other maps and over another range of scales.
 
-The values in these tables come from shortened runs; the full example scripts use
-10⁵ (RP) and 10⁶ (YS) realisations.
+#### Figures, Búzios peninsula
+
+The figures below are those written by `bash run_Buzios_Peninsula.sh` to
+`Buzios_Peninsula_results/figures/` (PDF; shown here as PNG). Random points are blue,
+the yardstick orange; the grey band is the fit window, `n_p` = 10–50. The other two
+scripts write the same five figures for their datasets.
+
+**1. Length versus resolution and local dimension** (`fig_length_scale_compare.py`,
+exploratory runs).
+
+<p align="center"><img src="docs/buzios_length_scale_compare.png" width="460" alt="Measured length versus number of stations for both methods, their ratio, and the local dimension of random points"></p>
+
+Upper panel: mean measured length of both methods over the whole sweep, with the
+25–75 % and 2.5–97.5 % bands of random points; the top axis gives the yardstick
+ruler. Middle panel: lengths relative to the random-points mean at the same `n_p`;
+the yardstick measures a few per cent more, the difference shrinking towards the
+finest resolutions. Lower panel: local dimension of random points. It has a plateau
+inside the fit window, rises at the coarsest resolutions and falls towards 1 at the
+finest, where the stations resolve the straight segments of the digitised polyline.
+
+**2. Power-law fits** (`fig_fit_compare.py`, production runs).
+
+<p align="center"><img src="docs/buzios_fit_compare.png" width="460" alt="Power-law fits of random points and yardstick in the fit window"></p>
+
+Median model curve and 16–84 % band over the Monte-Carlo fits, with the mean length
+at each resolution (yardstick: ±1 std vertically, 2.5–97.5 % range of `n_p`
+horizontally). Lower panel: everything relative to the random-points median model.
+Both methods follow a power law in the window and give the same exponent; they
+differ by an offset in amplitude (at `n_p` = 31, `A` = 24.96 km for random points and
+26.14 km for the yardstick, about 5 % more).
+
+**3. Distribution of the fitted dimension** (`fig_D_distribution.py`).
+
+<p align="center"><img src="docs/buzios_D_distribution.png" width="460" alt="Distribution of the fitted dimension D for random points and yardstick"></p>
+
+Density of `D` over the fits to individual realisations, with the median (circle),
+16–84 % (thick bar) and 2.5–97.5 % (thin bar); the top axis gives `beta = 1 - 1/D`.
+The two methods agree on the median (`D` = 1.230), but the 16–84 % range of random
+points, [1.173, 1.305], is more than three times that of the yardstick,
+[1.209, 1.250].
+
+**4. Effect of the correlation between resolutions** (`fig_D_correlation.py`).
+
+<p align="center"><img src="docs/buzios_D_correlation.png" width="640" alt="Distribution of D with correlated and with independent resolutions, for each method"></p>
+
+Left random points, right yardstick. Filled: one stored realisation per curve
+(`--curves realisation`, resolutions correlated, as in one real survey campaign).
+Grey outline: every resolution from an independent draw (`--curves samples`). Both
+use the same stored lengths, so the difference is the effect of the correlation. For
+random points the nested sweep makes the resolutions of one realisation strongly
+correlated, and the 16–84 % width of `D` doubles (ratio 2.09); for the yardstick
+it grows by only about 20 % (ratio 1.19). The medians are unchanged.
+
+**5. Distribution of the measured length** (`fig_length_pdfs.py`, production runs).
+
+<p align="center"><img src="docs/buzios_length_pdfs.png" width="460" alt="Probability density of the measured length at three resolutions, for each method"></p>
+
+`P(L)` at the smallest, the geometric middle and the largest resolution of the
+window (`n_p` = 10, 23, 50; yardstick rulers 2.37, 1.13 and 0.584 km). For random
+points it is smooth, with a long tail towards short lengths. For the yardstick it is
+made of narrow peaks: the length is close to a whole number of rulers plus the end
+fragments, so it clusters at values about one ruler `d` apart.
 
 ## Stage 1 reference: `coastline_run.py`
 
@@ -726,6 +816,29 @@ Written to `<output-dir>/`:
 | `<prefix>_mc_summary.csv` | per combination and parameter: mean, std, median and quantiles, and the fit of the mean curve |
 | `<prefix>_mc_diagnostics.csv` | per combination: pivot, correlations, fraction of `beta < 0` and `beta >= 1`, validation results |
 
+## Stage 3 reference: figure scripts
+
+Each figure script reads the archives of stages 1 and 2 directly and recomputes
+nothing except percentiles. `python fig_<name>.py --help` lists every option; the
+docstring at the top of each file describes the figure in detail. They need
+Matplotlib.
+
+| Script | Reads | Figure | Main options |
+|---|---|---|---|
+| `fig_length_scale_compare.py` | `--rp`, `--ys`: stage-1 archives of the same curve | length versus `n_p` for both methods, relative difference, optional local `D` panel | `--np-window`, `--local-d [rp\|ys\|both]`, `--d-window`, `--reference-lines` |
+| `fig_fit_compare.py` | `--rp-fit`, `--ys-fit`: stage-2 archives (YS also its stage-1 archive, `--ys-source`) | power-law fits in the fit window, and residuals relative to the random-points model | `--combination` |
+| `fig_D_distribution.py` | `--rp-fit`, `--ys-fit` | distribution of `D` for both methods | `--bins` |
+| `fig_D_correlation.py` | `--rp`, `--ys`: each a pair of stage-2 archives, `samples` then `realisation` | distribution of `D` with independent and with correlated resolutions | `--bins` |
+| `fig_length_pdfs.py` | `--rp`, `--ys`: stage-1 archives | `P(L)` at a few resolutions; for the yardstick, the ruler whose mean `n_p` is closest to each target | `--np` (station counts, or `min`, `mid`, `max` of the random-points grid), `--central`, `--log-y`, `--xlim` |
+| `fig_A_D_joint.py` | `--rp-fit`, `--ys-fit` | joint distribution of the amplitude `A` (at a common pivot) and `D` | `--pivot`, `--bins`, `--smooth` |
+| `fig_length_scale.py` | `--input`: one stage-1 archive | length versus `n_p` with bands, top axis in length scale | `--np-window` |
+
+Common options: `--output` (the suffix sets the format: `.pdf`, `.png`, …) and
+`--dpi` for raster formats. Most scripts draw no legend unless given `--legend`, since
+the explanations belong in the figure caption; `fig_length_scale.py` always draws one,
+and `fig_length_pdfs.py` draws one unless given `--no-legend`. `fig_length_scale.py` and
+`fig_A_D_joint.py` are not called by the example scripts.
+
 ## Reproducibility and verification
 
 - A run is determined by its configuration. Random streams are derived from
@@ -794,6 +907,7 @@ the same range and the same cost while storing about 12 times less.
 | `coastline_kernels.py` | compiled (Numba) kernels of the estimators |
 | `coastline_run.py` | stage 1: sweep driver, statistics, archive |
 | `coastline_mc_fit.py` | stage 2: Monte-Carlo power-law fit |
+| `fig_*.py` | stage 3: figures; see [Stage 3 reference](#stage-3-reference-figure-scripts) |
 
 ## License
 

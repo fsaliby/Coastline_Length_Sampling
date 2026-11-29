@@ -88,7 +88,7 @@ YsWalker = Literal["march", "polyline"]
 
 _LIP_MARGIN = 1.01          # safety factor on the sampled Lipschitz estimate
 _MARCH_FLOOR = 1e-3         # hmin / d
-_ROOT_FTOL = 1e-8          # |chord - d| / d at acceptance
+_ROOT_FTOL = 1e-10          # |chord - d| / d at acceptance
 _ROOT_MAX_ITERS = 60
 
 NESTED_BLOCK = 256          # realisations per independently seeded nested block
